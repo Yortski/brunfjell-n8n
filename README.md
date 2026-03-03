@@ -45,6 +45,9 @@ Open a terminal inside this folder and run:
     docker compose up -d
 ```
 
+!!! note
+  Make sure that Docker desktop is already running with the message **"Docker Running"** or **"Engine Running"**
+
 Wait 10–20 seconds.
 
 ---
