@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: n8n_postgres
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  n8n:
+    image: brunfjell/n8n-customenvs:v1.00
+    container_name: n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=${POSTGRES_DB}
+      - DB_POSTGRESDB_USER=${POSTGRES_USER}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD}
+      - N8N_HOST=0.0.0.0
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=US/Central
+      - NODE_ENV=production
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_EXECUTIONS_MODE=regular
+      - N8N_EXECUTIONS_PROCESS=main
+      - EXECUTIONS_OVERWRITE_COMMAND=true
+      - N8N_ALLOW_EXECUTE_COMMAND=false
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
+      - NODES_EXCLUDE=[]
+      - N8N_BASIC_AUTH_ACTIVE=false
+      - N8N_USER_MANAGEMENT_ENABLED=true
+      - N8N_SECURE_COOKIE=false
+      - N8N_EDITOR_BASE_URL=http://localhost:5678
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./shared:/shared
+
+  python-runner:
+    image: brunfjell/n8n-python-runner:v1.00
+    container_name: python-runner
+    restart: always
+    volumes:
+      - ./shared:/scripts
+    working_dir: /scripts
+    command: tail -f /dev/null
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:
+  postgres_data:
+
